@@ -37,7 +37,10 @@ void SceneMgr_Update() {
 		mNextScene = eScene_None;			//次のシーン情報をクリア
 		SceneMgr_InitializeModule(mScene);	//現在のシーンを初期化
 	}
-
+	KeyInput_Update();		//キー入力更新処理
+	if (KeyTrigger(KEY_INPUT_ESCAPE)) {	//強制終了
+		DxLib_End();
+	}
 	switch (mScene) {
 		case eScene_Menu:		//メニュー画面
 			Menu_Update();

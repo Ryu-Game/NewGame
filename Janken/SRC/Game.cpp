@@ -67,16 +67,16 @@ void PlayerHands() {
 
 	//PlayerHandèàóù
 	if (mg.changeflg && mg.soundhandle == -1) {
-		if (iKeyFlg & KEY_INPUT_1 ||
-			iKeyFlg & KEY_INPUT_2 ||
-			iKeyFlg & KEY_INPUT_1) {
-			if (iKeyFlg & KEY_INPUT_1) {
+		if (KeyTrigger(KEY_INPUT_1) ||
+			KeyTrigger(KEY_INPUT_2) ||
+			KeyTrigger(KEY_INPUT_3)) {
+			if (KeyTrigger(KEY_INPUT_1)) {
 				mp.pHand = 0;
 			}
-			else if (iKeyFlg & KEY_INPUT_2) {
+			else if (KeyTrigger(KEY_INPUT_2)) {
 				mp.pHand = 1;
 			}
-			else if (iKeyFlg & KEY_INPUT_3) {
+			else if (KeyTrigger(KEY_INPUT_3)) {
 				mp.pHand = 2;
 			}
 			mg.changeflg = false;
@@ -106,7 +106,7 @@ void Game_Judge() {
 			}
 
 		}
-		if (iKeyFlg & KEY_INPUT_SPACE) {
+		if (KeyTrigger(KEY_INPUT_SPACE)) {
 			if (mg.judgenum == 3) {
 				mg.judgenum = 0;
 				mg.changeflg = true;

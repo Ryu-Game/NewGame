@@ -17,6 +17,7 @@ struct SceneMgr mgr;
 *******************************/
 void SceneMgr_Initialize() {
 	SceneMgr_InitializeModule(mScene);
+	KeyInput_Initialize();	//キー入力初期化処理
 }
 
 /******************************
@@ -35,10 +36,6 @@ void SceneMgr_Update() {
 		mScene = mNextScene;				//次のシーンを現在のシーンセット
 		mNextScene = eScene_None;			//次のシーン情報をクリア
 		SceneMgr_InitializeModule(mScene);	//現在のシーンを初期化
-	}
-
-	if (iKeyFlg & KEY_INPUT_ESCAPE) {
-		DxLib_End();
 	}
 
 	switch (mScene) {

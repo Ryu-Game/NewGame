@@ -1,8 +1,11 @@
 #pragma once
-
-extern int iOldKey;		//前回の入力キー
-extern int iNowKey;		//今回の入力キー
-extern int iKeyFlg;		//入力キー情報
-
-//キー情報取得関数
-void InputKey(void);
+// キー入力初期化
+void KeyInput_Initialize();
+// キー入力更新
+void KeyInput_Update();
+// キーが押された瞬間
+bool KeyTrigger(int key);
+// キーが押されている間
+bool KeyPress(int key);
+// キーが離された瞬間
+bool KeyRelease(int key);

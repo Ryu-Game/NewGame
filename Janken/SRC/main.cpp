@@ -12,7 +12,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	while (ProcessMessage() == 0) {
 		ClearDrawScreen();		//‰æ–Ê‰Šú‰»
 
-		InputKey();				//“ü—Íî•ñ
 		SceneMgr_Update();		//XV
 		SceneMgr_Draw();		//•`‰æ
 

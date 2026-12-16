@@ -1,18 +1,50 @@
 #include "DxLib.h"
+#include "Input.h"
 
-/*******************************************
- * キー取得
- ******************************************/
-int iOldKey; // 前回の入力キー
-int iNowKey; // 今回の入力キー
-int iKeyFlg; // 入力キー情報
+// 前フレームのキー情報
+static char iOldKey[256];
 
-/*******************************************
-* キー入力取得関数
- ******************************************/
-void InputKey(void) {
-	// 入力キー取得
-	iOldKey = iNowKey;
-	iNowKey = GetJoypadInputState(DX_INPUT_KEY);
-	iKeyFlg = iNowKey & ~iOldKey;
+// 現在のキー情報
+static char iNowKey[256];
+
+// 初期化
+void KeyInput_Initialize()
+{
+    GetHitKeyStateAll(iOldKey);
+
+    for (int i = 0; i < 256; i++)
+    {
+        iNowKey[i] = iOldKey[i];
+    }
+}
+
+// キー入力更新
+void KeyInput_Update()
+{
+    // 前フレームの情報を保存
+    for (int i = 0; i < 256; i++)
+    {
+        iOldKey[i] = iNowKey[i];
+    }
+
+    // 現在のキー情報を取得
+    GetHitKeyStateAll(iNowKey);
+}
+
+// 押した瞬間
+bool KeyTrigger(int key)
+{
+    return iNowKey[key] == 1 && iOldKey[key] == 0;
+}
+
+// 押している間
+bool KeyPress(int key)
+{
+    return iNowKey[key] == 1;
+}
+
+// 離した瞬間
+bool KeyRelease(int key)
+{
+    return iNowKey[key] == 0 && iOldKey[key] == 1;
 }

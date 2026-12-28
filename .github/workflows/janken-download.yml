@@ -1,0 +1,38 @@
+
+name: Janken Download
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Janken/**'
+      - '.github/workflows/janken-download.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-zip:
+    runs-on: ubuntu-latest
+
+    steps:
+      # リポジトリを取得
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # JankenフォルダをZIP化
+      - name: Create ZIP
+        run: |
+          cd Janken
+          zip -r ../Janken.zip . \
+            -x "*.git*"
+
+      # ZIPファイルを保存
+      - name: Upload ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Janken
+          path: Janken.zip
+          retention-days: 30

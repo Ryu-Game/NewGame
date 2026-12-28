@@ -1,4 +1,3 @@
-
 #include "DxLib.h"
 #include "SceneMgr.h"
 #include "Game.h"
@@ -10,6 +9,7 @@
  * シーン管理情報
  ******************************************/
 
+ // シーン管理情報
 struct SceneMgr mgr;
 
 // 現在のシーン
@@ -36,17 +36,17 @@ static void SceneMgr_FinalizeModule(eScene scene);
 
 void SceneMgr_Initialize() {
 
-    // 背景画像の初期化
+    // 背景画像を初期化
     mgr.BackImg = -1;
 
-    // キー入力情報の初期化
+    // キー入力情報を初期化
     KeyInput_Initialize();
 
     // 最初のシーンをメニューに設定
     mScene = eScene_Menu;
     mNextScene = eScene_None;
 
-    // メニュー画面の初期化
+    // メニュー画面を初期化
     SceneMgr_InitializeModule(mScene);
 }
 
@@ -96,7 +96,11 @@ bool SceneMgr_Update() {
         SceneMgr_InitializeModule(mScene);
     }
 
-    // 現在のシーンに合わせて更新処理を実行
+
+    // =====================================
+    // 現在のシーンを更新
+    // =====================================
+
     switch (mScene) {
 
     case eScene_Menu:
@@ -123,7 +127,11 @@ void SceneMgr_Draw() {
         DrawGraph(0, 0, mgr.BackImg, false);
     }
 
-    // 現在のシーンに合わせて描画処理を実行
+
+    // =====================================
+    // 現在のシーンを描画
+    // =====================================
+
     switch (mScene) {
 
     case eScene_Menu:
@@ -158,9 +166,6 @@ static void SceneMgr_InitializeModule(eScene scene) {
 
     case eScene_Menu:
 
-        // メニュー画面の初期化
-        Menu_Initialize();
-
         // 背景画像を読み込む
         if (mgr.BackImg == -1) {
             mgr.BackImg = LoadGraph("images/MenuBack.png");
@@ -169,7 +174,7 @@ static void SceneMgr_InitializeModule(eScene scene) {
 
     case eScene_Game:
 
-        // ゲーム画面の初期化
+        // ゲーム画面を初期化
         Game_Initialize();
         break;
     }
@@ -184,15 +189,9 @@ static void SceneMgr_FinalizeModule(eScene scene) {
 
     switch (scene) {
 
-    case eScene_Menu:
-
-        // メニュー画面の終了
-        Menu_Finalize();
-        break;
-
     case eScene_Game:
 
-        // ゲーム画面の終了
+        // ゲーム画面を終了
         Game_Finalize();
         break;
     }

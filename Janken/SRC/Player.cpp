@@ -1,7 +1,7 @@
-
 #include "DxLib.h"
 #include "Input.h"
 #include "Player.h"
+
 
 /*******************************************
  * プレイヤー情報
@@ -14,7 +14,9 @@ struct Player player;
 /*******************************************
  * プレイヤー初期化
  ******************************************/
+
 void Player_Initialize() {
+
     // 最初の手をグーに設定
     player.hand = 0;
 }
@@ -23,6 +25,7 @@ void Player_Initialize() {
 /*******************************************
  * プレイヤー更新
  ******************************************/
+
 bool Player_Update() {
 
     // =====================================
@@ -40,13 +43,13 @@ bool Player_Update() {
     }
 
     // 2キー：チョキ
-    else if (KeyTrigger(KEY_INPUT_2)) {
+    if (KeyTrigger(KEY_INPUT_2)) {
         player.hand = 1;
         return true;
     }
 
     // 3キー：パー
-    else if (KeyTrigger(KEY_INPUT_3)) {
+    if (KeyTrigger(KEY_INPUT_3)) {
         player.hand = 2;
         return true;
     }

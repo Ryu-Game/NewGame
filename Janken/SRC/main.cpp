@@ -1,6 +1,5 @@
 #include "DxLib.h"
 #include "SceneMgr.h"
-#include "Input.h"
 
 /*******************************************
  * メイン処理
@@ -13,21 +12,25 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     // 画面サイズを設定
     SetGraphMode(mgr.SCREEN_WIDTH, mgr.SCREEN_HEIGHT, mgr.SCREEN_CHIP);
 
-    // 描画先を裏画面に設定
-    SetDrawScreen(DX_SCREEN_BACK);
-
     // DxLibを初期化
     if (DxLib_Init() == -1) {
         return -1;
     }
 
-    // 初期シーンを設定
+    // 描画先を裏画面に設定
+    SetDrawScreen(DX_SCREEN_BACK);
+
+    // シーン管理を初期化
     SceneMgr_Initialize();
 
+
+    // =====================================
     // ゲームループ
+    // =====================================
 
     while (ProcessMessage() == 0) {
 
+        // 画面をクリア
         ClearDrawScreen();
 
         // シーンの更新
@@ -38,15 +41,20 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         // シーンの描画
         SceneMgr_Draw();
 
+        // 裏画面を表画面に反映
         ScreenFlip();
     }
 
-    // シーン管理の終了処理
+
+    // =====================================
+    // 終了処理
+    // =====================================
+
+    // シーン管理を終了
     SceneMgr_Finalize();
 
-    // DxLibの終了
+    // DxLibを終了
     DxLib_End();
-
 
     return 0;
 }

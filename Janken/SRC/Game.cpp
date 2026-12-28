@@ -1,10 +1,10 @@
-
 #include "DxLib.h"
 #include "Game.h"
 #include "Player.h"
 #include "Enemy.h"
 #include "Input.h"
 #include "SceneMgr.h"
+
 
 /*******************************************
  * ゲーム情報
@@ -17,6 +17,7 @@ struct Game mg;
 /*******************************************
  * ゲーム初期化
  ******************************************/
+
 void Game_Initialize() {
 
     // =====================================
@@ -29,6 +30,11 @@ void Game_Initialize() {
 
     // 画像の拡大率を設定
     mg.exRate = 0.5;
+
+    // 画像ハンドルを初期化
+    for (int i = 0; i < 3; i++) {
+        mg.gh[i] = -1;
+    }
 
     // グー・チョキ・パーの画像を読み込む
     LoadDivGraph(
@@ -65,11 +71,16 @@ void Game_Initialize() {
     // 音声の読み込み
     // =====================================
 
-    mg.soundgamestart = LoadSoundMem("sound/jankenpon.mp3");
-    mg.soundsame = LoadSoundMem("sound/aikodesho.mp3");
-
-    // 再生中の音声がない状態にする
+    // 音声ハンドルを初期化
+    mg.soundgamestart = -1;
+    mg.soundsame = -1;
     mg.soundhandle = -1;
+
+    // ゲーム開始音を読み込む
+    mg.soundgamestart = LoadSoundMem("sound/jankenpon.mp3");
+
+    // あいこの音を読み込む
+    mg.soundsame = LoadSoundMem("sound/aikodesho.mp3");
 
     // ゲーム開始音を再生
     SoundPlayer(mg.soundgamestart);
@@ -79,6 +90,7 @@ void Game_Initialize() {
 /*******************************************
  * ゲーム終了
  ******************************************/
+
 void Game_Finalize() {
 
     // =====================================
@@ -87,6 +99,7 @@ void Game_Finalize() {
 
     // 読み込んだ画像を解放する
     for (int i = 0; i < 3; i++) {
+
         if (mg.gh[i] != -1) {
             DeleteGraph(mg.gh[i]);
             mg.gh[i] = -1;
@@ -118,6 +131,7 @@ void Game_Finalize() {
 /*******************************************
  * ゲーム更新
  ******************************************/
+
 void Game_Update() {
 
     // =====================================
@@ -176,6 +190,7 @@ void Game_Update() {
 /*******************************************
  * ゲーム描画
  ******************************************/
+
 void Game_Draw() {
 
     // =====================================
@@ -205,28 +220,34 @@ void Game_Draw() {
     // コンピューターの手を描画
     // =====================================
 
-    DrawRotaGraph(
-        mgr.SCREEN_WIDTH / 2,
-        mg.jh * mg.exRate - 50,
-        mg.exRate,
-        0,
-        mg.gh[enemy.hand],
-        1, 0
-    );
+    if (enemy.hand >= 0 && enemy.hand < 3 && mg.gh[enemy.hand] != -1) {
+
+        DrawRotaGraph(
+            mgr.SCREEN_WIDTH / 2,
+            mg.jh * mg.exRate - 50,
+            mg.exRate,
+            0,
+            mg.gh[enemy.hand],
+            1, 0
+        );
+    }
 
 
     // =====================================
     // プレイヤーの手を描画
     // =====================================
 
-    DrawRotaGraph(
-        mgr.SCREEN_WIDTH / 2,
-        mg.jh + 30,
-        mg.exRate,
-        0,
-        mg.gh[player.hand],
-        1, 0
-    );
+    if (player.hand >= 0 && player.hand < 3 && mg.gh[player.hand] != -1) {
+
+        DrawRotaGraph(
+            mgr.SCREEN_WIDTH / 2,
+            mg.jh + 30,
+            mg.exRate,
+            0,
+            mg.gh[player.hand],
+            1, 0
+        );
+    }
 
 
     // =====================================
@@ -271,6 +292,7 @@ void Game_Draw() {
 /*******************************************
  * 勝敗判定
  ******************************************/
+
 void Game_Judge() {
 
     // 手の選択が終了している場合
@@ -344,6 +366,7 @@ void Game_Judge() {
 /*******************************************
  * 音声再生
  ******************************************/
+
 void SoundPlayer(int handle) {
 
     // 正しい音声データがある場合
@@ -361,6 +384,7 @@ void SoundPlayer(int handle) {
 /*******************************************
  * 音声終了判定
  ******************************************/
+
 void SoundFinish() {
 
     // 音声が再生中の場合

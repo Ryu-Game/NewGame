@@ -151,16 +151,20 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="SRC\Enemy.cpp" />
     <ClCompile Include="SRC\Game.cpp" />
     <ClCompile Include="SRC\Input.cpp" />
     <ClCompile Include="SRC\main.cpp" />
     <ClCompile Include="SRC\Menu.cpp" />
+    <ClCompile Include="SRC\Player.cpp" />
     <ClCompile Include="SRC\SceneMgr.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="INC\Enemy.h" />
     <ClInclude Include="INC\Game.h" />
     <ClInclude Include="INC\Input.h" />
     <ClInclude Include="INC\Menu.h" />
+    <ClInclude Include="INC\Player.h" />
     <ClInclude Include="INC\SceneMgr.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

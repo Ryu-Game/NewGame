@@ -2,23 +2,51 @@
 #include "SceneMgr.h"
 #include "Input.h"
 
+/*******************************************
+ * メイン処理
+ ******************************************/
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
-	ChangeWindowMode(TRUE);	//ウィンドウモード変更
-	DxLib_Init();	//Dxライブラリ初期化
 
-	SetGraphMode(mgr.SCREEN_WIDTH, mgr.SCREEN_HEIGHT, mgr.SCREEN_CHIP);	//画面サイズ
-	SetDrawScreen(DX_SCREEN_BACK);	//裏画面設定
-	SceneMgr_Initialize();	//初期シーン
-	while (ProcessMessage() == 0) {
-		ClearDrawScreen();		//画面初期化
+    // ウィンドウモードに変更
+    ChangeWindowMode(TRUE);
 
-		SceneMgr_Update();		//更新
-		SceneMgr_Draw();		//描画
+    // 画面サイズを設定
+    SetGraphMode(mgr.SCREEN_WIDTH, mgr.SCREEN_HEIGHT, mgr.SCREEN_CHIP);
 
-		ScreenFlip();			//画面更新
-	}
-	SceneMgr_Finalize();		//終了画面
+    // 描画先を裏画面に設定
+    SetDrawScreen(DX_SCREEN_BACK);
 
-	DxLib_End();
-	return 0;
+    // DxLibを初期化
+    if (DxLib_Init() == -1) {
+        return -1;
+    }
+
+    // 初期シーンを設定
+    SceneMgr_Initialize();
+
+    // ゲームループ
+
+    while (ProcessMessage() == 0) {
+
+        ClearDrawScreen();
+
+        // シーンの更新
+        if (!SceneMgr_Update()) {
+            break;
+        }
+
+        // シーンの描画
+        SceneMgr_Draw();
+
+        ScreenFlip();
+    }
+
+    // シーン管理の終了処理
+    SceneMgr_Finalize();
+
+    // DxLibの終了
+    DxLib_End();
+
+
+    return 0;
 }

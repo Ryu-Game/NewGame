@@ -1,11 +1,17 @@
+
 #include "DxLib.h"
 #include "Game.h"
+#include "Player.h"
+#include "Enemy.h"
 #include "Input.h"
 #include "SceneMgr.h"
 
-// ゲーム情報・プレイヤー情報
+/*******************************************
+ * ゲーム情報
+ ******************************************/
+
+ // ゲーム情報
 struct Game mg;
-struct Player mp;
 
 
 /*******************************************
@@ -13,18 +19,56 @@ struct Player mp;
  ******************************************/
 void Game_Initialize() {
 
-    // 【変更しない】
-    // 画像の読み込み
-    LoadDivGraph("images/janken.png", 3, 3, 1, mp.jw, mp.jh, mp.gh);
+    // =====================================
+    // 画像の設定
+    // =====================================
 
+    // 画像の大きさを設定
+    mg.jw = 300;
+    mg.jh = 360;
+
+    // 画像の拡大率を設定
+    mg.exRate = 0.5;
+
+    // グー・チョキ・パーの画像を読み込む
+    LoadDivGraph(
+        "images/janken.png",
+        3, 3, 1,
+        mg.jw, mg.jh,
+        mg.gh
+    );
+
+
+    // =====================================
     // ゲームの初期状態を設定
+    // =====================================
+
+    // 手の切り替え演出を有効にする
     mg.changeflg = true;
-    mg.counttime = rand();
+
+    // 演出用のカウントを初期化
+    mg.counttime = 0;
+
+    // 勝敗を未決定にする
     mg.judgenum = 0;
 
-    // 音声ファイルの読み込み
+
+    // =====================================
+    // プレイヤー・コンピューターの初期化
+    // =====================================
+
+    Player_Initialize();
+    Enemy_Initialize();
+
+
+    // =====================================
+    // 音声の読み込み
+    // =====================================
+
     mg.soundgamestart = LoadSoundMem("sound/jankenpon.mp3");
     mg.soundsame = LoadSoundMem("sound/aikodesho.mp3");
+
+    // 再生中の音声がない状態にする
     mg.soundhandle = -1;
 
     // ゲーム開始音を再生
@@ -37,8 +81,37 @@ void Game_Initialize() {
  ******************************************/
 void Game_Finalize() {
 
-    // 【重要】
-    // ゲーム終了時に必要な処理を行う場所
+    // =====================================
+    // 画像の解放
+    // =====================================
+
+    // 読み込んだ画像を解放する
+    for (int i = 0; i < 3; i++) {
+        if (mg.gh[i] != -1) {
+            DeleteGraph(mg.gh[i]);
+            mg.gh[i] = -1;
+        }
+    }
+
+
+    // =====================================
+    // 音声の解放
+    // =====================================
+
+    // ゲーム開始音を解放
+    if (mg.soundgamestart != -1) {
+        DeleteSoundMem(mg.soundgamestart);
+        mg.soundgamestart = -1;
+    }
+
+    // あいこの音を解放
+    if (mg.soundsame != -1) {
+        DeleteSoundMem(mg.soundsame);
+        mg.soundsame = -1;
+    }
+
+    // 再生中の音声情報を初期化
+    mg.soundhandle = -1;
 }
 
 
@@ -47,14 +120,55 @@ void Game_Finalize() {
  ******************************************/
 void Game_Update() {
 
-    // 【変更しない】
-    // 音声の再生終了を確認
+    // =====================================
+    // 音声の再生状態を確認
+    // =====================================
+
+    // 音声が終了しているか確認する
     SoundFinish();
 
-    // プレイヤーとコンピューターの手を処理
-    PlayerHands();
 
-    // 勝敗を判定
+    // =====================================
+    // 手の切り替え演出
+    // =====================================
+
+    // まだ手を選択できる状態の場合
+    if (mg.changeflg) {
+
+        // 演出用のカウントを増やす
+        mg.counttime++;
+
+        // コンピューターの手を切り替える
+        Enemy_Animation(mg.counttime);
+
+        // プレイヤー側の表示も切り替える
+        player.hand = enemy.hand;
+    }
+
+
+    // =====================================
+    // プレイヤーの手を選択
+    // =====================================
+
+    // 音声が終了してから入力を受け付ける
+    if (mg.changeflg && mg.soundhandle == -1) {
+
+        // プレイヤーが手を選択したか確認
+        if (Player_Update()) {
+
+            // 手の切り替え演出を終了
+            mg.changeflg = false;
+
+            // コンピューターの手を乱数で決定
+            Enemy_Select();
+        }
+    }
+
+
+    // =====================================
+    // 勝敗判定
+    // =====================================
+
     Game_Judge();
 }
 
@@ -64,97 +178,92 @@ void Game_Update() {
  ******************************************/
 void Game_Draw() {
 
-    // 【変更しない】
-    // 画面の背景を描画
+    // =====================================
+    // 背景を描画
+    // =====================================
+
     SetFontSize(60);
-    DrawBox(0, 0, mgr.SCREEN_WIDTH, mgr.SCREEN_HEIGHT / 2, 0xff0000, 1);
-    DrawBox(0, mgr.SCREEN_HEIGHT / 2, mgr.SCREEN_WIDTH, mgr.SCREEN_HEIGHT, 0x0000ff, 1);
 
-    // エネミー表示
-    DrawRotaGraph(
-        mgr.SCREEN_WIDTH / 2,
-        mp.jh * mp.exRate - 50,
-        mp.exRate, 0,
-        mp.gh[mp.eHand], 1, 0
+    // 上半分を赤色にする
+    DrawBox(
+        0, 0,
+        mgr.SCREEN_WIDTH,
+        mgr.SCREEN_HEIGHT / 2,
+        0xff0000, 1
     );
 
-    // プレイヤー表示
-    DrawRotaGraph(
-        mgr.SCREEN_WIDTH / 2,
-        mp.jh + 30,
-        mp.exRate, 0,
-        mp.gh[mp.pHand], 1, 0
+    // 下半分を青色にする
+    DrawBox(
+        0, mgr.SCREEN_HEIGHT / 2,
+        mgr.SCREEN_WIDTH,
+        mgr.SCREEN_HEIGHT,
+        0x0000ff, 1
     );
 
-    // 【重要】
-    // 勝敗に応じて表示する文字を変更
+
+    // =====================================
+    // コンピューターの手を描画
+    // =====================================
+
+    DrawRotaGraph(
+        mgr.SCREEN_WIDTH / 2,
+        mg.jh * mg.exRate - 50,
+        mg.exRate,
+        0,
+        mg.gh[enemy.hand],
+        1, 0
+    );
+
+
+    // =====================================
+    // プレイヤーの手を描画
+    // =====================================
+
+    DrawRotaGraph(
+        mgr.SCREEN_WIDTH / 2,
+        mg.jh + 30,
+        mg.exRate,
+        0,
+        mg.gh[player.hand],
+        1, 0
+    );
+
+
+    // =====================================
+    // 勝敗結果を表示
+    // =====================================
+
     switch (mg.judgenum) {
+
+        // 勝利
     case 1:
-        DrawString(30, mgr.SCREEN_HEIGHT - 120, "勝ち！", 0xffffff);
+        DrawString(
+            30,
+            mgr.SCREEN_HEIGHT - 120,
+            "勝ち！",
+            0xffffff
+        );
         break;
 
+        // 敗北
     case 2:
-        DrawString(30, mgr.SCREEN_HEIGHT - 120, "負け…", 0xffffff);
+        DrawString(
+            30,
+            mgr.SCREEN_HEIGHT - 120,
+            "負け…",
+            0xffffff
+        );
         break;
 
+        // あいこ
     case 3:
-        DrawString(mgr.SCREEN_WIDTH / 2, mgr.SCREEN_HEIGHT - 120, "あいこで・・・", 0xffffff);
+        DrawString(
+            mgr.SCREEN_WIDTH / 2,
+            mgr.SCREEN_HEIGHT - 120,
+            "あいこで・・・",
+            0xffffff
+        );
         break;
-    }
-}
-
-
-/*******************************************
- * プレイヤー・コンピューターの手の処理
- ******************************************/
-void PlayerHands() {
-
-    // =====================================
-    // 【学習ポイント①】
-    // コンピューターの手を決める
-    // =====================================
-
-    // 手を選んでいる間は、手の画像を切り替える
-    if (mg.changeflg) {
-        mp.eHand = ++mg.counttime / 5 % 3;
-        mp.pHand = ++mg.counttime / 5 % 3;
-    }
-
-    // =====================================
-    // 【重要】
-    // 入力を受け付ける条件
-    // =====================================
-
-    // 手を選択できる状態で、音声が再生されていない場合
-    if (mg.changeflg && mg.soundhandle == -1) {
-
-        // =================================
-        // 【学習ポイント②】
-        // キーボード入力によって手を決める
-        // 
-        // 1：グー
-        // 2：チョキ
-        // 3：パー
-        // =================================
-
-        if (KeyTrigger(KEY_INPUT_1)) {
-            mp.pHand = 0;
-        }
-        else if (KeyTrigger(KEY_INPUT_2)) {
-            mp.pHand = 1;
-        }
-        else if (KeyTrigger(KEY_INPUT_3)) {
-            mp.pHand = 2;
-        }
-
-        // 手の選択を終了
-        if (
-            KeyTrigger(KEY_INPUT_1) ||
-            KeyTrigger(KEY_INPUT_2) ||
-            KeyTrigger(KEY_INPUT_3)
-            ) {
-            mg.changeflg = false;
-        }
     }
 }
 
@@ -171,50 +280,60 @@ void Game_Judge() {
         if (mg.judgenum == 0) {
 
             // =================================
-            // 【学習ポイント③】
-            // プレイヤーとコンピューターの手を比較して
-            // 勝ち・負け・あいこを判定する
+            // プレイヤーとコンピューターの手を比較
+            //
+            // 0：グー
+            // 1：チョキ
+            // 2：パー
             // =================================
 
-            int ehand_Judge = mp.eHand;
-
-            if (ehand_Judge == 0) {
-                ehand_Judge = 3;
-            }
-
-            // あいこ
-            if (mp.pHand == mp.eHand) {
+            // あいこの場合
+            if (player.hand == enemy.hand) {
                 mg.judgenum = 3;
             }
 
-            // 勝ち
-            else if (mp.pHand == ehand_Judge - 1) {
+            // プレイヤーが勝つ場合
+            else if (
+                (player.hand == 0 && enemy.hand == 1) ||
+                (player.hand == 1 && enemy.hand == 2) ||
+                (player.hand == 2 && enemy.hand == 0)
+                ) {
                 mg.judgenum = 1;
             }
 
-            // 負け
+            // それ以外はプレイヤーの負け
             else {
                 mg.judgenum = 2;
             }
         }
 
+
         // =================================
-        // 【重要】
         // SPACEキーを押したときの処理
         // =================================
+
         if (KeyTrigger(KEY_INPUT_SPACE)) {
 
-            // あいこの場合は、もう一度じゃんけんをする
+            // あいこの場合
             if (mg.judgenum == 3) {
+
+                // 勝敗を初期状態に戻す
                 mg.judgenum = 0;
+
+                // 手の切り替え演出を再開
                 mg.changeflg = true;
+
+                // カウントを初期化
+                mg.counttime = 0;
 
                 // あいこの音声を再生
                 SoundPlayer(mg.soundsame);
             }
 
-            // 勝ち・負けの場合はメニューに戻る
+            // 勝ち・負けの場合
             else {
+
+                // メニュー画面に戻る
                 SceneMgr_ChangeScene(eScene_Menu);
             }
         }
@@ -227,9 +346,15 @@ void Game_Judge() {
  ******************************************/
 void SoundPlayer(int handle) {
 
-    // 【変更しない】
-    PlaySoundMem(handle, DX_PLAYTYPE_BACK);
-    mg.soundhandle = handle;
+    // 正しい音声データがある場合
+    if (handle != -1) {
+
+        // 音声を再生
+        PlaySoundMem(handle, DX_PLAYTYPE_BACK);
+
+        // 再生中の音声を記録
+        mg.soundhandle = handle;
+    }
 }
 
 
@@ -238,9 +363,13 @@ void SoundPlayer(int handle) {
  ******************************************/
 void SoundFinish() {
 
-    // 【変更しない】
+    // 音声が再生中の場合
     if (mg.soundhandle != -1) {
+
+        // 音声が終了したか確認
         if (CheckSoundMem(mg.soundhandle) == 0) {
+
+            // 再生中の音声情報を初期化
             mg.soundhandle = -1;
         }
     }

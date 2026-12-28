@@ -1,103 +1,199 @@
+
 #include "DxLib.h"
 #include "SceneMgr.h"
 #include "Game.h"
 #include "Menu.h"
 #include "Input.h"
 
-static eScene mScene = eScene_Menu;		//シーン管理変数(デバッグでゲーム開始)
-static eScene mNextScene = eScene_None; //次のシーン管理変数
 
-static void SceneMgr_InitializeModule(eScene scene);//指定モジュールを初期化する
-static void SceneMgr_FinalizeModule(eScene scene);	//指定モジュールの終了処理を行う
+/*******************************************
+ * シーン管理情報
+ ******************************************/
 
 struct SceneMgr mgr;
 
-/******************************
-* 初期化処理
-*******************************/
+// 現在のシーン
+static eScene mScene = eScene_Menu;
+
+// 次に切り替えるシーン
+static eScene mNextScene = eScene_None;
+
+
+/*******************************************
+ * 内部関数
+ ******************************************/
+
+ // シーンごとの初期化
+static void SceneMgr_InitializeModule(eScene scene);
+
+// シーンごとの終了処理
+static void SceneMgr_FinalizeModule(eScene scene);
+
+
+/*******************************************
+ * シーン管理初期化
+ ******************************************/
+
 void SceneMgr_Initialize() {
-	SceneMgr_InitializeModule(mScene);
-	KeyInput_Initialize();	//キー入力初期化処理
+
+    // 背景画像の初期化
+    mgr.BackImg = -1;
+
+    // キー入力情報の初期化
+    KeyInput_Initialize();
+
+    // 最初のシーンをメニューに設定
+    mScene = eScene_Menu;
+    mNextScene = eScene_None;
+
+    // メニュー画面の初期化
+    SceneMgr_InitializeModule(mScene);
 }
 
-/******************************
-* 終了処理
-*******************************/
+
+/*******************************************
+ * シーン管理終了
+ ******************************************/
+
 void SceneMgr_Finalize() {
-	SceneMgr_FinalizeModule(mScene);
+
+    // 現在のシーンを終了
+    SceneMgr_FinalizeModule(mScene);
+
+    // 背景画像を削除
+    if (mgr.BackImg != -1) {
+        DeleteGraph(mgr.BackImg);
+        mgr.BackImg = -1;
+    }
 }
 
-/******************************
-* 更新処理
-*******************************/
-void SceneMgr_Update() {
-	if (mNextScene != eScene_None) {		//次のシーンがセットされていたら
-		SceneMgr_FinalizeModule(mScene);	//現在のシーンの終了処理を実行
-		mScene = mNextScene;				//次のシーンを現在のシーンセット
-		mNextScene = eScene_None;			//次のシーン情報をクリア
-		SceneMgr_InitializeModule(mScene);	//現在のシーンを初期化
-	}
-	KeyInput_Update();		//キー入力更新処理
-	if (KeyTrigger(KEY_INPUT_ESCAPE)) {	//強制終了
-		DxLib_End();
-	}
-	switch (mScene) {
-		case eScene_Menu:		//メニュー画面
-			Menu_Update();
-			break;
-	case eScene_Game:		//ゲーム画面
-		Game_Update();
-		break;
-	}
+
+/*******************************************
+ * シーン更新
+ ******************************************/
+
+bool SceneMgr_Update() {
+
+    // キー入力情報を更新
+    KeyInput_Update();
+
+    // ESCキーでゲームを終了
+    if (KeyTrigger(KEY_INPUT_ESCAPE)) {
+        return false;
+    }
+
+    // シーン切り替えが予約されている場合
+    if (mNextScene != eScene_None) {
+
+        // 現在のシーンを終了
+        SceneMgr_FinalizeModule(mScene);
+
+        // 次のシーンに切り替える
+        mScene = mNextScene;
+        mNextScene = eScene_None;
+
+        // 新しいシーンを初期化
+        SceneMgr_InitializeModule(mScene);
+    }
+
+    // 現在のシーンに合わせて更新処理を実行
+    switch (mScene) {
+
+    case eScene_Menu:
+        Menu_Update();
+        break;
+
+    case eScene_Game:
+        Game_Update();
+        break;
+    }
+
+    return true;
 }
 
-/******************************
-* 描画処理
-*******************************/
+
+/*******************************************
+ * シーン描画
+ ******************************************/
+
 void SceneMgr_Draw() {
-	DrawGraph(0, 0, mgr.BackImg, false);
 
-	switch (mScene) {
-	case eScene_Menu: //現在の画面がメニュー画面なら
-		Menu_Draw(); 
-		break;
-	case eScene_Game:
-		Game_Draw();
-		break;
-	}
+    // メニュー画面の場合だけ背景画像を描画
+    if (mScene == eScene_Menu && mgr.BackImg != -1) {
+        DrawGraph(0, 0, mgr.BackImg, false);
+    }
+
+    // 現在のシーンに合わせて描画処理を実行
+    switch (mScene) {
+
+    case eScene_Menu:
+        Menu_Draw();
+        break;
+
+    case eScene_Game:
+        Game_Draw();
+        break;
+    }
 }
 
-/******************************
-* 関数
-*******************************/
-// 引数 nextScene にシーンを変更する
-void SceneMgr_ChangeScene(eScene NextScene) {
-	mNextScene = NextScene;	//次のシーンをセットする
+
+/*******************************************
+ * シーン切り替え
+ ******************************************/
+
+void SceneMgr_ChangeScene(eScene nextScene) {
+
+    // 次に表示するシーンを予約
+    mNextScene = nextScene;
 }
 
-// 引数sceneモジュールを初期化する
+
+/*******************************************
+ * シーンごとの初期化
+ ******************************************/
+
 static void SceneMgr_InitializeModule(eScene scene) {
-	switch (scene) { //シーンによって処理を分岐
-	case eScene_Menu: //指定画面がメニュー画面なら
-		Menu_Initialize(); 
-		mgr.BackImg = LoadGraph("images/MenuBack.png");
-		break;
-	case eScene_Game:
-		Game_Initialize();
-		break;	
-	}
-}
-// 引数sceneモジュールの終了処理を行う
-static void SceneMgr_FinalizeModule(eScene scene) {
-	switch
-		(scene) { //シーンによって処理を分岐
-	case eScene_Menu: //指定画面がメニュー画面なら
-		Menu_Finalize(); 
-		break;
 
-	case eScene_Game:
-		Game_Finalize();
-		break;
-	}
-	mgr.BackImg = 0;
+    switch (scene) {
+
+    case eScene_Menu:
+
+        // メニュー画面の初期化
+        Menu_Initialize();
+
+        // 背景画像を読み込む
+        if (mgr.BackImg == -1) {
+            mgr.BackImg = LoadGraph("images/MenuBack.png");
+        }
+        break;
+
+    case eScene_Game:
+
+        // ゲーム画面の初期化
+        Game_Initialize();
+        break;
+    }
+}
+
+
+/*******************************************
+ * シーンごとの終了処理
+ ******************************************/
+
+static void SceneMgr_FinalizeModule(eScene scene) {
+
+    switch (scene) {
+
+    case eScene_Menu:
+
+        // メニュー画面の終了
+        Menu_Finalize();
+        break;
+
+    case eScene_Game:
+
+        // ゲーム画面の終了
+        Game_Finalize();
+        break;
+    }
 }
